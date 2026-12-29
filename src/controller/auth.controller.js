@@ -104,10 +104,11 @@ const login = async (req, res, next) => {
 
 const getMe = (req, res, next) => {
     try {
-        res.json({
-            success: true,
-            user: req.user
-        })
+       const { _id, name, email, role } = req.user
+           res.json({
+               success: true,
+               user: { id: _id, name, email, role }
+           })
     } catch (error) {
         next(error)
     }
@@ -129,6 +130,7 @@ const forgetPassword = async (req, res, next) => {
         const otp = generateOTP()
         user.otp = otp
         user.otpExpiry = Date.now() + 5*60*1000
+        user.otpAttempts = 0
 
         await user.save()
 
@@ -157,7 +159,7 @@ const verifyOTP = async (req, res, next) => {
     try {
         const {email, otp} = req.body
 
-        const user = await User.findOne({email})
+        const user = await User.findOne({email}).select("+otp +otpExpiry +otpAttempts")
         if(!user){
             return res.status(400).json({
                 success: false,
