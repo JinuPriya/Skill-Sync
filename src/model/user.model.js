@@ -102,28 +102,34 @@ const userSchema = new mongoose.Schema(
         //reset password
         otp: {
             type: String,
+            select: false,
             default: undefined
         },
         otpExpiry: {
+            select: false,
             type: Date
         },
         otpAttempts: {
             type: Number,
+            select: false,
             default: 0
         },
         // Google Calendar
         googleAccessToken: {
             type: String,
+            select: false,
             default: null
         },
 
         googleRefreshToken: {
             type: String,
+            select: false,
             default: null
         },
 
         googleTokenExpiry: {
             type: Date,
+            select: false,
             default: null
         },
 
