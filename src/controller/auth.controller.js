@@ -1,6 +1,7 @@
 const jwt = require("jsonwebtoken")
 const User = require("../model/user.model")
 const transporter = require("../config/email")
+const crypto = require("crypto")
 
 const generateToken = (user) => {
     return jwt.sign({id: user._id, email: user.email, role: user.role},
@@ -17,7 +18,7 @@ const generateResetToken = (user) => {
 }
 
 const generateOTP = () => {
-    return Math.floor(100000 + Math.random() * 900000).toString()
+    return crypto.randomInt(100000, 1000000).toString()
 }
 
 const register = async (req, res, next) => {
@@ -164,19 +165,43 @@ const verifyOTP = async (req, res, next) => {
             })
         }
 
+        if(!otp || !user.otp || !user.otpExpiry){
+            return res.status(400).json({
+                success: false,
+                message: "OTP not requested or already used"
+            })
+        }
+
         if(Date.now() > user.otpExpiry){
+            user.otp = undefined
+            user.otpExpiry = undefined
+            await user.save()
             return res.status(400).json({
                 success: false,
                 message: "OTP has expired"
             })
         }
 
-        if(user.otp != otp){
+        if(user.otpAttempts >= 5){
+            return res.status(429).json({
+                success: false,
+                message: "Too many incorrect attempts. Please request a new OTP."
+            })
+        }
+
+        if(String(user.otp) !== String(otp)){
+            user.otpAttempts = (user.otpAttempts || 0) + 1
+            await user.save()
             return res.status(400).json({
                 success: false,
                 message: "Invalid OTP"
             })
         }
+
+        user.otp = undefined
+        user.otpExpiry = undefined
+        user.otpAttempts = 0
+        await user.save()
 
         res.status(200).json({
             success: true,
