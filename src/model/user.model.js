@@ -107,6 +107,10 @@ const userSchema = new mongoose.Schema(
         otpExpiry: {
             type: Date
         },
+        otpAttempts: {
+            type: Number,
+            default: 0
+        },
         // Google Calendar
         googleAccessToken: {
             type: String,
