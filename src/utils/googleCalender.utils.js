@@ -3,7 +3,8 @@ const { oauth2Client } = require("../config/googleOAuth");
 const User = require("../model/user.model");
 
 async function getAuthorizedClient(userId) {
-    const user = await User.findById(userId);
+    const user = await User.findById(userId)
+    .select("+googleAccessToken +googleRefreshToken +googleTokenExpiry");
 
     if (!user || !user.googleCalendarConnected || !user.googleRefreshToken) {
         return null;
