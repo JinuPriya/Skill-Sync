@@ -33,6 +33,33 @@ const getProfile = async (req, res, next) => {
     }
 }
 
+const sameText = (a, b) =>
+    String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+
+const mergeTeachSkills = (existing, incoming) => {
+    const unused = [...existing];
+
+    return incoming.map((item) => {
+        const index = unused.findIndex((old) =>
+            item._id
+                ? String(old._id) === String(item._id)
+                : sameText(old.skill, item.skill)
+        );
+        const old = index === -1 ? null : unused.splice(index, 1)[0];
+        const { skill, experienceLevel } = item;
+
+        // New skill: defaults to unverified and Pending
+        if (!old) return { skill, experienceLevel };
+
+        // Unchanged skill: keep what's in the database
+        if (sameText(old.skill, skill) && old.experienceLevel === experienceLevel) {
+            return old;
+        }
+
+        // Skill or level changed: back to Pending
+        return { _id: old._id, skill, experienceLevel, certificate: old.certificate };
+    });
+};
 const updateProfile = async (req, res, next) => {
 
     try {
@@ -48,9 +75,19 @@ const updateProfile = async (req, res, next) => {
             });
         }
 
-        if (skillsToTeach !== undefined)
-            user.skillsToTeach = skillsToTeach;
-
+        if (skillsToTeach !== undefined) {
+            if (
+                !Array.isArray(skillsToTeach) ||
+                !skillsToTeach.every((item) => item && typeof item === "object")
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "skillsToTeach must be a list of skills."
+                });
+            }
+            user.skillsToTeach = mergeTeachSkills(user.skillsToTeach, skillsToTeach);
+        }
+        
         if (skillsToLearn !== undefined)
             user.skillsToLearn = skillsToLearn;
 
